@@ -1,0 +1,225 @@
+openapi: 3.0.3
+info:
+  title: AI Todo Chatbot API
+  description: Natural language chat endpoint for managing todo tasks via AI agent
+  version: 1.0.0
+  contact:
+    name: Phase 3 Team
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+  - url: https://api.todo-evolution.app
+    description: Production server
+
+tags:
+  - name: Chat
+    description: AI-powered chat operations
+
+paths:
+  /api/{user_id}/chat:
+    post:
+      tags:
+        - Chat
+      summary: Send message to AI chatbot
+      description: |
+        Send a natural language message to the AI chatbot. The chatbot will:
+        1. Interpret the intent using Gemini API
+        2. Execute appropriate MCP tool (add_task, list_tasks, complete_task, delete_task, update_task)
+        3. Return a natural language response with operation results
+      
+      operationId: chat
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: User identifier from Better Auth session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+            examples:
+              add_task:
+                summary: Add a new task
+                value:
+                  message: "Add a task to call the dentist tomorrow"
+              list_tasks:
+                summary: List all tasks
+                value:
+                  message: "Show me my tasks"
+              complete_task:
+                summary: Complete a task
+                value:
+                  message: "Mark call dentist as complete"
+                  conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Successful chat response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              examples:
+                add_task_success:
+                  summary: Task added successfully
+                  value:
+                    conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+                    response: "I've added the task 'Call the dentist tomorrow' to your todo list!"
+                    tool_calls:
+                      - tool: add_task
+                        args:
+                          title: "Call the dentist tomorrow"
+                        success: true
+                list_tasks_success:
+                  summary: Tasks listed
+                  value:
+                    conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+                    response: "You have 3 tasks:\n1. Call the dentist tomorrow\n2. Buy groceries\n3. Finish project report"
+                    tool_calls:
+                      - tool: list_tasks
+                        args: {}
+                        success: true
+                        result:
+                          - id: "123e4567-e89b-12d3-a456-426614174000"
+                            title: "Call the dentist tomorrow"
+                            completed: false
+                          - id: "223e4567-e89b-12d3-a456-426614174000"
+                            title: "Buy groceries"
+                            completed: false
+                          - id: "323e4567-e89b-12d3-a456-426614174000"
+                            title: "Finish project report"
+                            completed: true
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Invalid user_id format"
+                detail: "user_id must be a valid UUID"
+        '401':
+          description: Unauthorized - Invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Unauthorized"
+                detail: "Invalid or expired session token"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Internal server error"
+                detail: "Failed to process message. Please try again."
+
+components:
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Natural language message from user
+          example: "Add a task to buy groceries"
+        conversation_id:
+          type: string
+          format: uuid
+          description: |
+            Optional conversation identifier for continuing existing conversations.
+            If not provided, a new conversation is created.
+          example: "550e8400-e29b-41d4-a716-446655440000"
+    
+    ChatResponse:
+      type: object
+      required:
+        - conversation_id
+        - response
+        - tool_calls
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          description: Conversation identifier (new or existing)
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        response:
+          type: string
+          description: Natural language response from the chatbot
+          example: "I've added the task to your todo list!"
+        tool_calls:
+          type: array
+          description: List of MCP tool calls executed
+          items:
+            $ref: '#/components/schemas/ToolCall'
+    
+    ToolCall:
+      type: object
+      required:
+        - tool
+        - args
+        - success
+      properties:
+        tool:
+          type: string
+          enum:
+            - add_task
+            - list_tasks
+            - complete_task
+            - delete_task
+            - update_task
+          description: MCP tool that was called
+          example: "add_task"
+        args:
+          type: object
+          description: Arguments passed to the tool
+          example:
+            title: "Buy groceries"
+        success:
+          type: boolean
+          description: Whether the tool call succeeded
+          example: true
+        result:
+          type: object
+          description: Tool execution result (if successful)
+          nullable: true
+          example:
+            id: "123e4567-e89b-12d3-a456-426614174000"
+            title: "Buy groceries"
+            completed: false
+    
+    Error:
+      type: object
+      required:
+        - error
+        - detail
+      properties:
+        error:
+          type: string
+          description: Error type
+          example: "Bad Request"
+        detail:
+          type: string
+          description: Detailed error message
+          example: "Invalid user_id format"
+  
+  securitySchemes:
+    BetterAuth:
+      type: http
+      scheme: bearer
+      description: Better Auth session token from Phase II
+
+security:
+  - BetterAuth: []

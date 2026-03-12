@@ -1,0 +1,6 @@
+Initial commit - AI Todo Chatbot project folders
+
+Main folders:
+- backend/ (FastAPI + MCP tools + Gemini agent)
+- frontend/ (Next.js + Tailwind CSS)
+- specs/ (Specifications and documentation)

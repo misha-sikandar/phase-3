@@ -1,0 +1,24 @@
+Initial commit - Complete AI Todo Chatbot project
+
+Project Structure:
+- backend/: FastAPI backend with AI agent, MCP tools, database models
+- frontend/: Next.js + Tailwind CSS chat interface
+- specs/: Feature specifications, plans, and documentation
+- history/: Prompt history records (PHR)
+- .specify/: Project configuration and templates
+
+Features:
+- AI-powered natural language todo management
+- Google Gemini API integration
+- MCP tools for CRUD operations (add, list, complete, delete, update)
+- Conversation and message persistence in Neon PostgreSQL
+- Next.js frontend with responsive chat UI
+- FastAPI backend with async database operations
+- Integration with Phase II authentication system
+
+Tech Stack:
+- Frontend: Next.js 14, TypeScript, Tailwind CSS, React Chat UI
+- Backend: FastAPI, SQLModel, asyncpg, MCP SDK
+- AI: Google Gemini API
+- Database: Neon PostgreSQL
+- Auth: Better Auth (Phase II)

@@ -1,0 +1,31 @@
+feat: Complete AI Todo Chatbot implementation
+
+Major Changes:
+- Integrated AI chatbot with existing todo app
+- Added Gemini API for natural language processing
+- Created MCP tools for task operations (add, list, complete, delete, update)
+- Database migrations for conversations and messages tables
+- Chat interface at /v1/chat endpoint
+- Frontend chat UI with Next.js + Tailwind CSS
+- Same database and authentication as Phase II todo app
+
+Files Added:
+- backend/src/api/v1/chat.py - Chat API endpoint
+- backend/src/agents/gemini_agent.py - AI agent logic
+- backend/src/mcp/*.py - MCP tool implementations
+- backend/src/services/conversation_service.py - Conversation management
+- frontend/src/pages/chat.tsx - Chat interface page
+- frontend/src/components/ChatWindow.tsx - Chat component
+- frontend/src/services/chatService.ts - API service
+- Database migrations for chat tables
+
+Configuration:
+- Updated backend/src/main.py to include chat router
+- Updated frontend API service to use /v1/chat endpoint
+- Database: Neon PostgreSQL (same as Phase II)
+- Authentication: Better Auth (Phase II system)
+
+Testing:
+- Chat endpoint tested with natural language commands
+- Database tables created successfully
+- Frontend-backend integration verified

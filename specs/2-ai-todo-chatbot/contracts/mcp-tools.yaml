@@ -1,0 +1,225 @@
+# MCP Tools Specification
+
+**Feature**: 2-ai-todo-chatbot | **Date**: 2026-03-08
+
+## Overview
+
+MCP (Model Context Protocol) tools expose task operations to the Gemini agent. Each tool is a Python function with type annotations and documentation for the agent to understand and invoke.
+
+---
+
+## Tool Definitions
+
+### add_task
+
+Create a new task for the user.
+
+**Function Signature**:
+```python
+async def add_task(user_id: UUID, title: str, description: str | None = None) -> Task
+```
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| user_id | UUID | Yes | User who owns the task |
+| title | str | Yes | Task title (max 500 chars) |
+| description | str | No | Optional detailed description |
+
+**Returns**: `Task` object with generated UUID and timestamps
+
+**Errors**:
+- `ValidationError`: title exceeds 500 characters
+- `DatabaseError`: database connection failure
+
+**Example Agent Invocation**:
+```
+Intent: "Add a task to call the dentist tomorrow"
+Tool: add_task
+Args: {
+  "user_id": "550e8400-e29b-41d4-a716-446655440000",
+  "title": "Call the dentist tomorrow"
+}
+```
+
+---
+
+### list_tasks
+
+Retrieve all tasks for a user, optionally filtered by completion status.
+
+**Function Signature**:
+```python
+async def list_tasks(user_id: UUID, completed: bool | None = None) -> list[Task]
+```
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| user_id | UUID | Yes | User who owns the tasks |
+| completed | bool | No | Filter by completion status (None = all) |
+
+**Returns**: `list[Task]` ordered by created_at descending
+
+**Errors**:
+- `DatabaseError`: database connection failure
+
+**Example Agent Invocation**:
+```
+Intent: "Show me my tasks"
+Tool: list_tasks
+Args: {
+  "user_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+---
+
+### complete_task
+
+Mark a task as completed by its ID or title.
+
+**Function Signature**:
+```python
+async def complete_task(user_id: UUID, task_identifier: str) -> Task
+```
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| user_id | UUID | Yes | User who owns the task |
+| task_identifier | str | Yes | Task UUID or title match |
+
+**Returns**: Updated `Task` object with completed=true
+
+**Errors**:
+- `NotFoundError`: task not found for identifier
+- `PermissionError`: task belongs to different user
+- `DatabaseError`: database connection failure
+
+**Example Agent Invocation**:
+```
+Intent: "Mark call dentist as complete"
+Tool: complete_task
+Args: {
+  "user_id": "550e8400-e29b-41d4-a716-446655440000",
+  "task_identifier": "Call the dentist"
+}
+```
+
+---
+
+### delete_task
+
+Permanently delete a task by its ID or title.
+
+**Function Signature**:
+```python
+async def delete_task(user_id: UUID, task_identifier: str) -> bool
+```
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| user_id | UUID | Yes | User who owns the task |
+| task_identifier | str | Yes | Task UUID or title match |
+
+**Returns**: `True` if deleted successfully
+
+**Errors**:
+- `NotFoundError`: task not found for identifier
+- `PermissionError`: task belongs to different user
+- `DatabaseError`: database connection failure
+
+**Example Agent Invocation**:
+```
+Intent: "Delete the task about dentist appointment"
+Tool: delete_task
+Args: {
+  "user_id": "550e8400-e29b-41d4-a716-446655440000",
+  "task_identifier": "Dentist appointment"
+}
+```
+
+---
+
+### update_task
+
+Update task title or description.
+
+**Function Signature**:
+```python
+async def update_task(user_id: UUID, task_identifier: str, title: str | None = None, description: str | None = None) -> Task
+```
+
+**Parameters**:
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| user_id | UUID | Yes | User who owns the task |
+| task_identifier | str | Yes | Task UUID or title match |
+| title | str | No | New title (if provided) |
+| description | str | No | New description (if provided) |
+
+**Returns**: Updated `Task` object with refreshed updated_at
+
+**Errors**:
+- `NotFoundError`: task not found for identifier
+- `PermissionError`: task belongs to different user
+- `ValidationError`: title exceeds 500 characters
+- `DatabaseError`: database connection failure
+
+**Example Agent Invocation**:
+```
+Intent: "Change buy groceries to buy organic groceries"
+Tool: update_task
+Args: {
+  "user_id": "550e8400-e29b-41d4-a716-446655440000",
+  "task_identifier": "Buy groceries",
+  "title": "Buy organic groceries"
+}
+```
+
+---
+
+## MCP Server Registration
+
+Tools are registered with the MCP SDK as follows:
+
+```python
+from mcp.server import Server
+from mcp.server.stdio import stdio_server
+
+server = Server("todo-chatbot")
+
+@server.tool("add_task")
+async def mcp_add_task(user_id: str, title: str, description: str = None):
+    # Convert user_id to UUID, call add_task, return dict
+    ...
+
+@server.tool("list_tasks")
+async def mcp_list_tasks(user_id: str, completed: bool = None):
+    ...
+
+# ... register all tools
+
+async with stdio_server() as (read_stream, write_stream):
+    await server.run(read_stream, write_stream)
+```
+
+---
+
+## Testing Strategy
+
+### Unit Tests
+- Test each tool with valid inputs
+- Test error conditions (not found, permission denied, validation)
+- Test database operations in isolation
+
+### Integration Tests
+- Test tools via MCP server protocol
+- Test agent tool invocation end-to-end
+- Test conversation context with tool calls
+
+### Contract Tests
+- Verify tool signatures match OpenAPI spec
+- Verify tool responses match expected schemas

@@ -1,0 +1,33 @@
+# FastAPI and Server
+fastapi==0.115.6
+uvicorn[standard]==0.32.0
+python-multipart==0.0.12
+
+# Database
+sqlmodel==0.0.22
+asyncpg==0.29.0
+psycopg2-binary==2.9.9
+
+# MCP SDK
+mcp==1.0.0
+
+# AI - Google Gemini
+google-generativeai==0.3.2
+
+# Authentication (Better Auth - Phase II)
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# Configuration
+python-dotenv==1.0.0
+pydantic==2.9.0
+pydantic-settings==2.6.0
+
+# Logging
+python-json-logger==2.0.7
+
+# Development
+ruff==0.1.13
+black==24.1.0
+pytest==7.4.4
+pytest-asyncio==0.23.3
